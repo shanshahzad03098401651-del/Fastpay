@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FastPay - Demo</title>
+<style>
+:root{--accent:#ff4081;--bg:#f4f7fb;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;padding:0;font-family:"Segoe UI",Tahoma,sans-serif;background:linear-gradient(135deg,#f0f8ff,#f4f7fb);color:#222}
+header{background:var(--accent);color:#fff;padding:14px;text-align:center;font-size:22px;font-weight:700}
+.container{max-width:720px;margin:18px auto;padding:12px}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,0.08);margin-bottom:14px}
+.profile-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.profile-pic{width:120px;height:120px;border-radius:50%;overflow:hidden;border:4px solid var(--accent);box-shadow:0 6px 18px rgba(0,0,0,0.12)}
+.profile-pic img{width:100%;height:100%;object-fit:cover}
+.profile-info{text-align:center}
+.profile-name{font-size:20px;font-weight:800;margin:6px 0}
+.small{color:#666;font-size:13px;margin:2px 0}
+.amount{color:var(--accent);font-weight:800;font-size:18px;margin:6px 0}
+.btn{background:var(--accent);color:#fff;border:none;padding:11px 18px;border-radius:22px;font-weight:700;cursor:pointer;margin-top:10px}
+.btn:disabled{background:#cfcfcf;cursor:not-allowed}
+.countdown{font-weight:800;color:#d32f2f;margin-top:8px;font-size:16px}
+.status{color:green;font-weight:800;margin-top:8px}
+.leaderboard h3{color:var(--accent);margin:6px 0 12px}
+.leaderboard ul{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}
+.leaderboard li{display:flex;justify-content:space-between;align-items:center;padding:10px 8px;border-bottom:1px solid #f0f0f0;font-size:14px}
+.user-left{display:flex;gap:10px;align-items:center}
+.user-name{font-weight:700}
+.user-phone{color:#777;font-size:13px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:999;opacity:0;visibility:hidden;transition:all .25s ease}
+.modal-overlay.show{opacity:1;visibility:visible}
+.modal-card{width:320px;max-width:92%;background:#fff;border-radius:16px;padding:18px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,0.25);animation:popIn .28s ease}
+@keyframes popIn{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-circle{width:120px;height:120px;border-radius:50%;overflow:hidden;margin:0 auto;border:4px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,0.22)}
+.modal-circle img{width:100%;height:100%;object-fit:cover}
+.modal-text{color:#222;font-size:15px;margin-top:10px;font-weight:700}
+.modal-close{margin-top:12px;background:#444;color:#fff;border:none;padding:8px 14px;border-radius:10px;cursor:pointer}
+input#txIdInput{padding:8px 12px;border-radius:8px;border:1px solid #ccc;margin-top:8px;width:80%;font-size:14px}
+a.whatsapp-link{color:var(--accent);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<header>FastPay</header>
+<div class="container">
+  <div class="card">
+    <div class="profile-row">
+      <div class="profile-pic">
+        <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="Shrifan Bibi">
+      </div>
+      <div class="profile-info">
+        <div class="profile-name">👩‍🦰 Shrifan Bibi</div>
+        <div class="small">📱 JazzCash Number</div>
+        <div><b>0309-8401651</b></div>
+        <div class="small">💬 WhatsApp:</div>
+        <div><a class="whatsapp-link" href="https://wa.me/923098401651" target="_blank"><b>0309-8401651</b></a></div>
+        <div class="amount">💰 ₹300 Rs</div>
+        <div class="small">💸 Mujhe paise send karein</div>
+        <div class="small" style="margin-top:8px; color:#444; font-style:italic;">
+          بےفکر ہو جائیں، آپ کے پیسے Under Review میں ہیں۔ آدھے گھنٹے بعد اپنے آپ خود بتا دیا جائے گا یا اگلا انٹرفیس ہو جائے گا۔
+        </div>
+        <input type="text" id="txIdInput" placeholder="Transaction ID">
+        <button class="btn" id="confirmBtn" onclick="confirmAction()" disabled>✅ Confirm</button>
+        <div id="statusMsg" class="status"></div>
+        <div id="countdownTimer" class="countdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card leaderboard">
+    <h3>🏆 Live Leaderboard</h3>
+    <ul id="leaderboardList"></ul>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-card">
+    <div class="modal-circle"><img id="modalImg" src="" alt="user"></div>
+    <div class="modal-text" id="modalText">Name (030-------651) – ₹300 send kiya</div>
+    <button class="modal-close" id="modalClose">Close</button>
+  </div>
+</div>
+
+<script>
+const boys=["Ali","Ahmed","Haris","Usman","Bilal","Saad","Kashif","Noman","Shahid","Omer"];
+const girls=["Ayesha","Fatima","Sara","Hina","Zara","Iqra","Sadia","Kiran","Sania","Amna"];
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function pick(arr){ return arr[randInt(0,arr.length-1)]; }
+function randomPakNumber(){ const prefixes=["030","031","032","033","034","035"]; const pref=pick(prefixes); const rest=String(randInt(10000000,99999999)); return pref+rest; }
+function maskNum(num){ return num.slice(0,3)+"-****"+num.slice(-3); }
+
+// Leaderboard
+let leaderboard=[];
+(function initBoard(){
+  const namesAll=[...boys,...girls];
+  for(let i=0;i<30;i++){
+    const name=pick(namesAll);
+    const num=randomPakNumber();
+    leaderboard.push({name, full:num, masked:maskNum(num), coins:randInt(50,350)});
+  }
+})();
+function renderLeaderboard(){
+  leaderboard.forEach(u=>{ u.coins=Math.max(0,u.coins+randInt(-12,18)); });
+  leaderboard.sort((a,b)=>b.coins-a.coins);
+  const ul=document.getElementById("leaderboardList"); ul.innerHTML="";
+  leaderboard.forEach((u,idx)=>{
+    const medal=idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':'⭐';
+    const li=document.createElement("li");
+    li.innerHTML=`<div class="user-left"><span class="user-name">${medal} ${u.name}</span>
+                    <span class="user-phone">${u.masked}</span></div>
+                    <div class="user-coins">${u.coins} coins</div>`;
+    ul.appendChild(li);
+  });
+}
+renderLeaderboard();
+setInterval(renderLeaderboard,3000);
+
+// Confirm + countdown
+const txInput=document.getElementById("txIdInput");
+const confirmBtn=document.getElementById("confirmBtn");
+const correctTxId="089365169541";
+txInput.addEventListener("input",()=>{
+  confirmBtn.disabled = txInput.value.trim()===correctTxId ? false : true;
+});
+let countdownInterval=null;
+function startCountdown(sec){
+  clearInterval(countdownInterval);
+  let t=sec;
+  const el=document.getElementById("countdownTimer");
+  countdownInterval=setInterval(()=>{
+    const m=Math.floor(t/60),s=t%60;
+    el.textContent=`⏳ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if(t<=0){ clearInterval(countdownInterval); el.textContent='⏳ Time Completed!'; }
+    t--;
+  },1000);
+}
+function confirmAction(){
+  document.getElementById("statusMsg").textContent="✅ Under Review (30 minutes)";
+  startCountdown(1800);
+  confirmBtn.disabled=true;
+}
+
+// Popup
+function randomPerson(){
+  const female=Math.random()<0.5;
+  const name=female?pick(girls):pick(boys);
+  const id=randInt(1,80);
+  const photo=female?`https://randomuser.me/api/portraits/women/${id}.jpg`:`https://randomuser.me/api/portraits/men/${id}.jpg`;
+  const phone=randomPakNumber();
+  return { name, phone:phone.slice(0,3)+"-------"+phone.slice(-3), photo };
+}
+const overlay=document.getElementById("modalOverlay");
+const modalImg=document.getElementById("modalImg");
+const modalText=document.getElementById("modalText");
+function showPopup(){
+  const p=randomPerson();
+  modalImg.src=p.photo;
+  modalText.textContent=`${p.name} (${p.phone}) – ₹300 send kiya`;
+  overlay.classList.add("show");
+  setTimeout(()=>overlay.classList.remove("show"),3000);
+}
+setInterval(showPopup,10000);
+document.getElementById("modalClose").addEventListener("click",()=>overlay.classList.remove("show"));
+</script>
+</body>
+</html>
